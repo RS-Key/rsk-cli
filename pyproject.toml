@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[project]
+name = "rsk"
+description = "RS-Key device CLI — status, seed backup, secure boot, OTP, FIDO, OpenPGP, audit."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+authors = [{ name = "RS-Key contributors" }]
+keywords = ["fido2", "webauthn", "rp2350", "security-key", "openpgp", "piv"]
+dynamic = ["version"]
+
+dependencies = [
+  "hidapi>=0.16.0",         # CTAPHID transport (`import hid`)
+  "cryptography>=51.0.1",     # P-256 ECDH/AES/HMAC (clientPIN + MSE); >=46 adds hybrid ML-KEM-768
+  "pyscard>=2.3.2",         # PC/SC for the CCID applets (PIV / OATH / rescue)
+  "fido2>=1.1",           # `rsk fido` set-pin / list-passkeys
+  "mnemonic>=0.21",       # BIP-39 seed rendering
+  "shamir-mnemonic>=0.3", # SLIP-39 Shamir shares
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9.2.0"]
+
+[project.scripts]
+rsk = "rsk.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/RS-Key/rsk-cli"
+Issues = "https://github.com/RS-Key/rsk-cli/issues"
+Documentation = "https://github.com/TheMaxMur/RS-Key/tree/main/docs"
+
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "rsk/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rsk"]
+exclude = ["rsk/test_*.py"]
+
+[tool.hatch.build.targets.sdist]
+include = ["rsk", "README.md", "contracts", "CONTRACTS.md", "examples", "requirements-dev.txt"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.10"
+
+[tool.ruff.lint.per-file-ignores]
+# Parser tests install transport stubs before importing command modules.
+"rsk/test_*.py" = ["E402"]
+
+[[tool.mypy.overrides]]
+module = ["hid", "smartcard.*", "shamir_mnemonic"]
+ignore_missing_imports = true

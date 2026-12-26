@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+
+# Changelog
+
+## Unreleased
+
+### 0.3.63
+
+- Install the CLI independently from the firmware project. Missing-dependency messages now refer to the installed package.
+- Check command examples, dashboard hints, certificate limits and release identities from a standalone source archive.
