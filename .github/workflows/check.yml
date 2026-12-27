@@ -27,4 +27,12 @@ jobs:
           python -m mypy -p rsk --exclude 'test_.*'
           python -m pytest -q
           python -m build --no-isolation
+      - name: Run the installed CLI outside the checkout
+        run: |
+          work=$(mktemp -d)
+          python -m venv "$work/venv"
+          export PATH="$work/venv/bin:$PATH"
+          python -I -m pip install dist/*.whl
+          cd "$work"
+          python -I -c 'from rsk import backup, lock, pq_attestation'
           rsk --help
