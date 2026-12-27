@@ -78,9 +78,9 @@ rsk theme upload theme.json
 rsk theme show
 ```
 
-Confirm the upload on the key. Reconnect it, open **Settings → Display**
-and tap **Theme** until **Custom** appears. Uploading replaces the single
-custom slot. The built-in palettes stay available. The show command prints
+Confirm the upload on the key. Reconnect it, open **Settings → Display →
+Theme** and select **Custom** on the second page. Uploading replaces the
+single custom slot. The built-in palettes stay available. The show command prints
 the stored palette as JSON, or `null` if the slot is empty.
 
 ## Verify a download
