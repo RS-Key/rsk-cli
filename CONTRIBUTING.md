@@ -43,3 +43,20 @@ Document changes to flags, JSON, prompts and required firmware versions in
 [CHANGELOG.md](CHANGELOG.md). State how a script should migrate before changing
 an existing machine-readable result. In a pull request list the tested
 platforms, dependencies and any checks that still need a device.
+
+## Pre-commit checks
+
+Install [Betterleaks 2.0.3](https://github.com/betterleaks/betterleaks/releases/tag/v2.0.3)
+on your PATH and enable the [hook](.githooks/pre-commit) once per clone.
+
+```sh
+git config --local core.hooksPath .githooks
+git hook run pre-commit
+```
+
+The hook scans the staged snapshot for secrets, redacts findings and
+checks the diff for whitespace errors. Unstaged edits stay out of the checks.
+
+Install the development and test dependencies above. The hook runs Ruff
+formatting and lint checks and the device-free pytest suite. It uses
+`.venv` if present, or the Python environment on your PATH.
