@@ -86,6 +86,9 @@ the stored palette as JSON, or `null` if the slot is empty.
 ## Verify a download
 
 Keep the release image, `SHA256SUMS` and `SHA256SUMS.sigstore.json` together.
+Older releases through `v0.4.10` use `SHA256SUMS.cosign.bundle`.
+The CLI checks an archived checksum file against its original digest before
+selecting the old publisher. A failed signature stops verification.
 Install cosign and the GitHub CLI. Use the actual image filename in
 `rsk flash --dry-run <file.uf2>`. The dry run verifies the release without
 writing the device. See the [release verification guide](https://docs.rskey.dev/supply-chain.html)
@@ -103,7 +106,7 @@ release check.
 | Signature or provenance check fails | Stop and obtain a fresh matching release set from the firmware project |
 
 Backups can contain the master seed. Avoid shell history, recordings and shared
-terminals when working with secrets. Read the [firmware guides](https://github.com/TheMaxMur/RS-Key/tree/dev/docs/guides)
+terminals when working with secrets. Read the [firmware guides](https://github.com/RS-Key/RS-Key/tree/dev/docs/guides)
 before provisioning. Some operations cannot be undone.
 
 [Contributing](CONTRIBUTING.md) · [Compatibility](CONTRACTS.md) ·

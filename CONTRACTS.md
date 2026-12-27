@@ -4,8 +4,9 @@
 # Compatibility checks
 
 The files in `contracts/` contain parser inputs from
-[RS-Key at 2d0f490f](https://github.com/TheMaxMur/RS-Key/tree/2d0f490faaf8400d262d667bef9ac0a3675c9033).
-They preserve firmware constants, the published verification commands,
+[RS-Key at 2d0f490f](https://github.com/RS-Key/RS-Key/tree/2d0f490faaf8400d262d667bef9ac0a3675c9033).
+The release verification examples follow the current [firmware guide](https://docs.rskey.dev/supply-chain.html).
+The other fixtures preserve firmware constants,
 example arguments and dashboard hints. Key paths use synthetic filenames. Treat them as data. Never execute the
 commands in the fixtures. Some describe irreversible operations.
 

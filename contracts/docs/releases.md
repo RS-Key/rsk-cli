@@ -6,10 +6,10 @@
 ```sh
 cosign verify-blob \
   --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/TheMaxMur/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
+  --certificate-identity-regexp '^https://github\.com/RS-Key/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
   --certificate-github-workflow-ref refs/tags/<tag> \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
-  --certificate-github-workflow-repository TheMaxMur/RS-Key \
+  --certificate-github-workflow-repository RS-Key/RS-Key \
   SHA256SUMS
 rsk flash rs-key-<tag>-default.uf2    # --dry-run checks and writes nothing
 ```

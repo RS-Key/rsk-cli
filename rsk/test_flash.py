@@ -30,7 +30,7 @@ REPO_ROOT = pathlib.Path(
 NAME = "rs-key-v9.9.9-default.uf2"
 IMAGE = b"UF2\nnot really an image\n"
 #: The Fulcio certificate's identity, less the ref the signing run was started from.
-SIGNER = "https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml"
+SIGNER = "https://github.com/RS-Key/RS-Key/.github/workflows/release-build.yml"
 
 
 @pytest.fixture
@@ -185,6 +185,39 @@ def test_a_signature_from_elsewhere_writes_nothing(release, monkeypatch, capsys,
         flash_it(release / NAME)
     assert tools.names() == ["cosign"]
     assert "does not verify" in capsys.readouterr().err
+
+
+def test_previous_publisher_cannot_sign_a_new_release(release, monkeypatch):
+    legacy = "TheMaxMur/RS-Key"
+    tools = Tools(
+        monkeypatch,
+        signer=f"https://github.com/{legacy}/.github/workflows/release-build.yml@refs/tags/v9.9.9",
+        repository=legacy,
+    )
+    with pytest.raises(SystemExit):
+        flash.verify(release / NAME)
+    assert tools.names() == ["cosign"]
+
+
+@pytest.mark.parametrize("bundle", [flash.BUNDLE, "SHA256SUMS.cosign.bundle"])
+def test_archived_signature_is_bound_to_sums_and_revision(release, monkeypatch, bundle):
+    repo = "TheMaxMur/RS-Key"
+    signer = f"https://github.com/{repo}/.github/workflows/release-build.yml"
+    tools = Tools(monkeypatch, signer=f"{signer}@refs/tags/v9.9.9", repository=repo)
+    sums = release / flash.SUMS
+    (release / flash.BUNDLE).rename(release / bundle)
+    revision = "a" * 40
+    monkeypatch.setitem(flash.LEGACY_RELEASES, "v9.9.9", (flash.sha256_of(sums), revision))
+    flash.verify(release / NAME)
+    assert tools.names() == ["cosign", "gh"]
+    gh = tools.ran[-1]
+    assert gh[gh.index("--source-digest") + 1] == revision
+    assert gh[gh.index("--repo") + 1] == repo
+    assert gh[gh.index("--signer-workflow") + 1] == signer.removeprefix("https://github.com/")
+    sums.write_text(sums.read_text() + "\n")
+    with pytest.raises(SystemExit):
+        flash.verify(release / NAME)
+    assert tools.names() == ["cosign", "gh"]
 
 
 def test_a_signature_from_a_tag_run_is_flashed(release, monkeypatch):

@@ -27,17 +27,20 @@ import subprocess
 import sys
 
 from .common import die, picotool, sanitize
+from .release_history import LEGACY_RELEASES
 from .secureboot import require_bootsel
 
 SUMS = "SHA256SUMS"
 BUNDLE = "SHA256SUMS.sigstore.json"
-REPO = "TheMaxMur/RS-Key"
+REPO = "RS-Key/RS-Key"
+LEGACY_REPO = "TheMaxMur/RS-Key"
+LEGACY_BUNDLE = "SHA256SUMS.cosign.bundle"
 # The reusable builder signs and attests, not the release.yml that calls it.
 SIGNER_WORKFLOW = f"{REPO}/.github/workflows/release-build.yml"
 # The verify command docs/supply-chain.md and releases.md print, character for character
 # (test_flash holds both). Tag refs only: releases are cut from `v*` tags.
 IDENTITY_REGEXP = (
-    r"^https://github\.com/TheMaxMur/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$"
+    r"^https://github\.com/RS-Key/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$"
 )
 OIDC_ISSUER = "https://token.actions.githubusercontent.com"
 # The identity names a reusable workflow any repository may call; this pins the run
@@ -139,8 +142,12 @@ def verify(uf2):
     here, name = os.path.split(uf2)
     shown = sanitize(name)
     sums, bundle = os.path.join(here, SUMS), os.path.join(here, BUNDLE)
+    tag = release_tag(sums) if os.path.isfile(sums) else None
+    archived = LEGACY_RELEASES.get(tag) if tag else None
+    if archived and not os.path.isfile(bundle):
+        bundle = os.path.join(here, LEGACY_BUNDLE)
     missing = [os.path.basename(p) for p in (sums, bundle) if not os.path.isfile(p)]
-    if missing:
+    if missing or not tag:
         die(
             f"{' and '.join(missing)} not found beside {shown}. A release image is "
             f"checked against the {SUMS} and {BUNDLE} published with it: download them from "
@@ -154,7 +161,17 @@ def verify(uf2):
             "`nix shell nixpkgs#cosign`) and run this again"
         )
     # Read before the signature is checked, which is sound: the check covers this file.
-    ref = SOURCE_REF.format(tag=release_tag(sums))
+    ref = SOURCE_REF.format(tag=tag)
+    repo = REPO
+    source: list[str] = []
+    if archived:
+        expected, revision = archived
+        if sha256_of(sums) != expected:
+            die(f"{SUMS} does not match the archived release {tag}; not flashing")
+        repo = LEGACY_REPO
+        source = ["--source-digest", revision]
+    workflow = SIGNER_WORKFLOW.replace(REPO, repo)
+    identity = IDENTITY_REGEXP.replace(REPO, repo)
     r = _run(
         [
             cosign,
@@ -162,13 +179,13 @@ def verify(uf2):
             "--bundle",
             bundle,
             "--certificate-identity-regexp",
-            IDENTITY_REGEXP,
+            identity,
             TAG_PIN,
             ref,
             "--certificate-oidc-issuer",
             OIDC_ISSUER,
             REPOSITORY_PIN,
-            REPO,
+            repo,
             sums,
         ]
     )
@@ -178,8 +195,7 @@ def verify(uf2):
             f"lists; not flashing.\n{_said(r)}"
         )
     print(
-        f"{SUMS}: signed by {SIGNER_WORKFLOW} at {sanitize(ref)} in a run of {REPO}, "
-        "Rekor entry checked ✓"
+        f"{SUMS}: signed by {workflow} at {sanitize(ref)} in a run of {repo}, Rekor entry checked ✓"
     )
     want, got = listed_digest(sums, name), sha256_of(uf2)
     if got != want:
@@ -201,9 +217,10 @@ def verify(uf2):
             "verify",
             uf2,
             "--repo",
-            REPO,
+            repo,
             "--signer-workflow",
-            SIGNER_WORKFLOW,
+            workflow,
+            *source,
             "--source-ref",
             ref,
         ]
@@ -215,7 +232,7 @@ def verify(uf2):
         )
     if r.returncode != 0:
         die(f"{shown}: gh attestation verify failed; not flashing.\n{_said(r)}")
-    print(f"{shown}: built by {SIGNER_WORKFLOW} at {sanitize(ref)} (attestation) ✓")
+    print(f"{shown}: built by {workflow} at {sanitize(ref)} (attestation) ✓")
 
 
 def run(args):

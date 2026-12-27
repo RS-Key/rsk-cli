@@ -29,7 +29,7 @@ rsk = "rsk.__main__:main"
 [project.urls]
 Homepage = "https://github.com/RS-Key/rsk-cli"
 Issues = "https://github.com/RS-Key/rsk-cli/issues"
-Documentation = "https://github.com/TheMaxMur/RS-Key/tree/main/docs"
+Documentation = "https://github.com/RS-Key/RS-Key/tree/main/docs"
 
 
 [build-system]

@@ -9,6 +9,7 @@
 
 - Create, validate, upload and read back a custom display palette with
   `rsk theme`. The key asks for confirmation before replacing the slot.
+- Verify new firmware from `RS-Key/RS-Key`. Match earlier releases against their original checksum file and source commit before using the former publisher.
 
 ### 0.3.63
 
