@@ -6,7 +6,7 @@
 Use `rsk` to inspect an RS-Key security key, manage its applications and check a
 firmware image before an update. The CLI talks to the device over FIDO HID and
 PC/SC. It also works with a locally attached
-[RS-Key Emulator](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/overview.md).
+[RS-Key Emulator](https://docs.rskey.dev/emulator/overview.html).
 
 ## With Nix
 
@@ -88,7 +88,7 @@ the stored palette as JSON, or `null` if the slot is empty.
 Keep the release image, `SHA256SUMS` and `SHA256SUMS.sigstore.json` together.
 Install cosign and the GitHub CLI. Use the actual image filename in
 `rsk flash --dry-run <file.uf2>`. The dry run verifies the release without
-writing the device. See the [release verification guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/supply-chain.md)
+writing the device. See the [release verification guide](https://docs.rskey.dev/supply-chain.html)
 for the expected workflow, issuer and tag. A local development build has a
 different trust model. Never use a local-build override to suppress a failed
 release check.
@@ -103,7 +103,7 @@ release check.
 | Signature or provenance check fails | Stop and obtain a fresh matching release set from the firmware project |
 
 Backups can contain the master seed. Avoid shell history, recordings and shared
-terminals when working with secrets. Read the [firmware guides](https://github.com/TheMaxMur/RS-Key/tree/develop/docs/guides)
+terminals when working with secrets. Read the [firmware guides](https://github.com/TheMaxMur/RS-Key/tree/dev/docs/guides)
 before provisioning. Some operations cannot be undone.
 
 [Contributing](CONTRIBUTING.md) · [Compatibility](CONTRACTS.md) ·
