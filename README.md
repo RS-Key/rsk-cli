@@ -66,6 +66,23 @@ For a script, [read the JSON keys](examples/status.py) with
 `python examples/status.py`. Treat the full JSON as private device information.
 A missing smart card interface can leave the serial number unavailable.
 
+## Upload a display theme
+
+Run `rsk theme example > theme.json` and edit the five colors. The first
+command below checks the file offline. For the other two, connect one
+RS-Key with display firmware.
+
+```sh
+rsk theme upload theme.json --check
+rsk theme upload theme.json
+rsk theme show
+```
+
+Confirm the upload on the key. Reconnect it, open **Settings → Display**
+and tap **Theme** until **Custom** appears. Uploading replaces the single
+custom slot. The built-in palettes stay available. The show command prints
+the stored palette as JSON, or `null` if the slot is empty.
+
 ## Verify a download
 
 Keep the release image, `SHA256SUMS` and `SHA256SUMS.sigstore.json` together.

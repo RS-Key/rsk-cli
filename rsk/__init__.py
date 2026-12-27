@@ -3,4 +3,4 @@
 
 """Command line tools for RS-Key USB security keys."""
 
-__version__ = "0.3.63"
+__version__ = "0.3.64"

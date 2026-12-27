@@ -25,6 +25,7 @@ from . import (
     secureboot,
     status,
     storage,
+    theme,
 )
 
 GROUPS = [
@@ -46,6 +47,7 @@ GROUPS = [
     offboard,
     bench,
     storage,
+    theme,
 ]
 
 
@@ -54,7 +56,7 @@ def main():
         prog="rsk",
         description="RS-Key device CLI — status, fleet inventory, seed backup, "
         "primary+backup pairing, seed lock, verified flashing, secure boot, OTP, FIDO, LED, "
-        "LED hardware wiring, OpenPGP, reboot, audit, offboard, identify.",
+        "LED hardware wiring, display themes, OpenPGP, reboot, audit, offboard, identify.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("--version", action="version", version=f"rsk {__version__}")

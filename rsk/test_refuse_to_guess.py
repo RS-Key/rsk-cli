@@ -46,6 +46,7 @@ from rsk import (  # noqa: E402
     otp,
     pq_attestation,
     storage,
+    theme,
 )
 
 PKG = pathlib.Path(__file__).parent
@@ -115,6 +116,7 @@ SITES = {
     "status": [
         ("_secure_boot", "ccid.connect", None),
     ],
+    "theme": [("run", "connect_fido", "True")],
     "storage": [
         ("run", "ccid.connect", "args.action != 'status'"),
     ],
@@ -270,7 +272,7 @@ def bind(monkeypatch):
         seen.append(("ccid.connect", exclusive))
         raise _Bound
 
-    for mod in (audit, backup, hw, inventory, led, lock, offboard):
+    for mod in (audit, backup, hw, inventory, led, lock, offboard, theme):
         monkeypatch.setattr(mod, "connect_fido", hid_connect)
     # fido.py imports it inside the function body, so it resolves from `common`.
     monkeypatch.setattr(common, "connect_fido", hid_connect)
@@ -327,6 +329,7 @@ DRIVEN = [
     (hw, ["hw", "--transport", "fido", "--product", "x"], ("connect_fido", True)),
     (led, ["led", "--color", "red"], ("ccid.connect", True)),
     (led, ["led", "--transport", "fido", "--color", "red"], ("connect_fido", True)),
+    (theme, ["theme", "show"], ("connect_fido", True)),
     (led, ["led", "--get"], ("ccid.connect", False)),
     (led, ["led", "--transport", "fido", "--get"], ("connect_fido", False)),
     # --get alongside a set flag shows, so it does not write — and so it may guess.

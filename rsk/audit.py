@@ -36,7 +36,7 @@ CKPT_TAG = b"RSK-AUDIT-CKPT-v1"
 
 EVT_RESET = 0x04  # firmware journal.rs EV_RESET
 EVT_CONFIG_WRITE = 0x15  # firmware journal.rs EV_CONFIG_WRITE
-CONFIG_TARGETS = {0: "dev-conf", 1: "phy", 2: "led"}
+CONFIG_TARGETS = {0: "dev-conf", 1: "phy", 2: "led", 3: "theme"}
 #: A coalesced run's repeat count — a saturating LE u16 in the entry's last two
 #: bytes (firmware journal.rs RUN_REPEATS_AT). 0 means a single occurrence, so an
 #: older build's always-zero reserved field decodes as exactly that.
