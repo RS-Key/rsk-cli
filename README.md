@@ -57,10 +57,15 @@ rsk fido --help
 rsk inventory --help
 rsk led --help
 rsk hw --help
+rsk storage status
 rsk storage --help
 rsk openpgp --help
 rsk flash --help
 ```
+
+If the key reports that storage needs recovery, `rsk storage status`
+also prints the step that failed to stderr on firmware 0.5.3 or later.
+Both status queries are read-only.
 
 For a script, [read the JSON keys](examples/status.py) with
 `python examples/status.py`. Treat the full JSON as private device information.

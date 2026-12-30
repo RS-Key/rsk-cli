@@ -11,6 +11,17 @@ RESCUE_AID = bytes.fromhex("A0583FC19B7E4F21")
 FORMAT = 2
 INS_STORAGE = 0x20
 READ_STATE = bytes.fromhex("801E080000")
+READ_STAGE = bytes.fromhex("801E080100")
+RECOVERY_STAGES = {
+    0: "unavailable",
+    1: "storage root",
+    2: "storage metadata",
+    3: "legacy main pages",
+    4: "legacy counter pages",
+    5: "preparing legacy import",
+    6: "resuming legacy import",
+    7: "mounting authenticated storage",
+}
 
 
 def register(sub):
@@ -28,6 +39,17 @@ def _state(conn):
     return body[1] == 1
 
 
+def _recovery_stage(conn):
+    body, sw1, sw2 = ccid.transmit(conn, READ_STAGE)
+    if (sw1, sw2) == (0x6A, 0x86) and not body:
+        return None  # Firmware before 0.5.3 supports only P2=00.
+    if (sw1, sw2) != ccid.SW_OK:
+        raise SystemExit(f"recovery stage failed: {sw1:02X}{sw2:02X}")
+    if len(body) != 3 or body[:2] != bytes([FORMAT, 0]) or body[2] not in RECOVERY_STAGES:
+        raise SystemExit("unsupported recovery stage response")
+    return RECOVERY_STAGES[body[2]]
+
+
 def run(args):
     conn = ccid.connect(exclusive=args.action != "status")
     try:
@@ -37,6 +59,10 @@ def run(args):
         ready = _state(conn)
         if args.action == "status":
             print(f"storage v{FORMAT}: {'ready' if ready else 'recovery required'}")
+            if not ready:
+                stage = _recovery_stage(conn)
+                if stage is not None:
+                    print(f"recovery stage: {stage}", file=sys.stderr)
             return
         if ready:
             raise SystemExit("storage is already active")

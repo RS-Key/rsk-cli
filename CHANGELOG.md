@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+### 0.3.65
+
+- In recovery mode, `rsk storage status` reports the failed storage step
+  on stderr when firmware supplies it (RS-Key 0.5.3 or later). The status
+  line on stdout and the setup commands are unchanged.
+
 ### 0.3.64
 
 - Create, validate, upload and read back a custom display palette with
