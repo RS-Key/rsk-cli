@@ -9,8 +9,9 @@
   needs no Python, C compiler or libusb. Commands and flags are unchanged.
   The spacing of the JSON output differs, so parse it instead of matching text.
 - Remove the Python package. `pip install`, `python -m rsk`, `import rsk` and
-  the `rsk-python` Nix package no longer work. 0.4.0 is the last version with
-  them. The firmware tests import these modules and must stay on it for now.
+  the `rsk-python` Nix package no longer work. Use the `rsk` executable
+  and parse JSON fields by name in scripts. The last importable version
+  was 0.4.0.
 
 ### 0.4.0
 
