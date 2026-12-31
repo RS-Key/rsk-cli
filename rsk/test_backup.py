@@ -34,6 +34,22 @@ from rsk.backup import MSE_PQ_SALT
 mlkem = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.mlkem")
 
 
+def test_vendor_refusal_requires_update_without_retry(monkeypatch, capsys):
+    sent = []
+
+    def reject(dev, cid, wire):
+        sent.append(wire)
+        return b"\x01"
+
+    monkeypatch.setattr(backup.ctaphid, "send_cbor", reject)
+    with pytest.raises(SystemExit) as exc:
+        backup._vendor(None, None, {1: backup.FINALIZE})
+    assert exc.value.code == 1
+    assert sent == [b"\x52\xa1\x01\x04"]
+    out, err = capsys.readouterr()
+    assert not out and "0.5.3" in err
+
+
 def _simulated_device(seed):
     """Return a fake ``backup._vendor`` that plays the firmware's MSE + EXPORT."""
     chan = {}
@@ -190,7 +206,7 @@ def test_export_token_authenticates_the_mse_public_key(monkeypatch):
     aad = b"\x04" + bytes(range(64))
     fields = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad)
     verifier = hmac.HMAC(token, hashes.SHA256())
-    verifier.update(backup.PINUV_PREFIX + bytes([backup.CTAP_VENDOR, backup.EXPORT]) + aad)
+    verifier.update(backup.PINUV_PREFIX + b"\x52\x02" + aad)
     verifier.verify(fields[4])
     changed = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad[:-1] + b"x")
     assert fields[4] != changed[4]

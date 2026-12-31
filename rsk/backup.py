@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""rsk backup — wallet-style FIDO seed backup/restore over the vendor (0x41) MSE channel.
+"""rsk backup — wallet-style FIDO seed backup/restore over the vendor (0x52) MSE channel.
 
 The device exports its 32-byte master seed once, at setup, encrypted over an
 ephemeral ECDH channel; rendered here as a BIP-39 24-word phrase or SLIP-39
@@ -30,7 +30,9 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from . import ctaphid
 from .common import add_pin_arg, connect_fido, device_has_pin, die, resolve_pin
 
-CTAP_VENDOR = 0x41
+CTAP_VENDOR = 0x52
+ERR_INVALID_COMMAND = 0x01
+VENDOR_UPDATE = "Vendor command unavailable. Update RS-Key firmware to 0.5.3 or later."
 VENDOR_MSE, EXPORT, LOAD, FINALIZE, STATE = 1, 2, 3, 4, 5
 # Device-config subcommands (rsk hw --transport fido); targets match rsk-fido consts.rs.
 CONFIG_WRITE, CONFIG_READ = 0x0C, 0x0D
@@ -85,6 +87,8 @@ def register(sub):
 
 def _vendor(dev, cid, fields):
     r = ctaphid.send_cbor(dev, cid, bytes([CTAP_VENDOR]) + ctaphid.enc(fields))
+    if r[0] == ERR_INVALID_COMMAND:
+        die(VENDOR_UPDATE)
     return r[0], (ctaphid.decode(r[1:]) if len(r) > 1 and r[0] == 0 else None)
 
 

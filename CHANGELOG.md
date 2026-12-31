@@ -5,6 +5,14 @@
 
 ## Unreleased
 
+### 0.4.0
+
+- Vendor operations require RS-Key 0.5.3 or later. Update the firmware
+  and CLI together. Stay on rsk 0.3.65 for RS-Key 0.5.2.
+- Requests and PIN authentication now use CTAP command `0x52`. The client
+  never retries with `0x41`. On an older key, `rsk status --json` keeps
+  the standard FIDO fields and reports the mismatch in `fido.error`.
+
 ### 0.3.65
 
 - In recovery mode, `rsk storage status` reports the failed storage step
