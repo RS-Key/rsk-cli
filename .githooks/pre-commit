@@ -23,8 +23,6 @@ git checkout-index --all --prefix="$snapshot/"
 unset BETTERLEAKS_VALIDATE BETTERLEAKS_ANALYZE
 betterleaks fs --no-banner --redact=100 --no-allow-signatures "$snapshot"
 git diff --cached --check
-export PATH="$PWD/.venv/bin:$PWD/.venv/Scripts:$PATH"
 cd "$snapshot"
-ruff format --check rsk examples
-ruff check rsk examples
-python -m pytest -q
+golangci-lint run ./...
+go test ./...

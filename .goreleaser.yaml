@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+version: 2
+
+project_name: rsk
+
+builds:
+  - main: ./cmd/rsk
+    binary: rsk
+    env:
+      - CGO_ENABLED=0
+      - GOWORK=off
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: [-s -w]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - name_template: "rsk-{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, NOTICE, README.md, CHANGELOG.md]
+
+checksum:
+  name_template: SHA256SUMS
+
+changelog:
+  disable: true
+
+# The maintainer writes the notes and publishes the draft.
+release:
+  draft: true

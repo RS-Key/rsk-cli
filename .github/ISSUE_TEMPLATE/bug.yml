@@ -11,13 +11,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: Package version and installation method
+      label: rsk version and installation method
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: OS, architecture, Python version, package source and affected command
+      label: OS, architecture and affected command
     validations:
       required: true
   - type: textarea
