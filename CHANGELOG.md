@@ -5,6 +5,14 @@
 
 ## Unreleased
 
+- Rewrite the CLI in Go for 0.5.0. It is one binary for Linux, macOS and Windows and
+  needs no Python, C compiler or libusb. Commands and flags are unchanged.
+  The spacing of the JSON output differs, so parse it instead of matching text.
+- Remove the Python package. `pip install`, `python -m rsk`, `import rsk` and
+  the `rsk-python` Nix package no longer work. Use the `rsk` executable
+  and parse JSON fields by name in scripts. The last importable version
+  was 0.4.0.
+
 ### 0.4.0
 
 - Update the CLI before upgrading a key. This version works with RS-Key

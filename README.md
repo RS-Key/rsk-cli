@@ -8,10 +8,24 @@ firmware image before an update. The CLI talks to the device over FIDO HID and
 PC/SC. It also works with a locally attached
 [RS-Key Emulator](https://docs.rskey.dev/emulator/overview.html).
 
+## Install
+
+Build from a checkout with the Go version in `go.mod`. Check which copy
+of `rsk` runs if you also have the Python command on your PATH.
+
+```sh
+go install ./cmd/rsk
+rsk --version
+rsk --help
+```
+
+`rsk` is one binary for Linux, macOS and Windows. On Linux, card commands need
+the PC/SC service, and your user must be allowed to open the HID interfaces.
+
 ## With Nix
 
-The flake targets Apple silicon and Linux on x86-64 or ARM64.
-Run the CLI without installing a Python package.
+The flake targets Apple silicon and Linux on x86-64 or ARM64. The default
+package and app are called `rsk`.
 
 ```sh
 nix run . -- --help
@@ -19,36 +33,15 @@ nix flake check
 nix develop
 ```
 
-The default package and app are also called `rsk`. To import the CLI
-modules in another Nix project, include `rsk-python` in
-`python3.withPackages`. These modules can change between CLI releases.
-
-Nix uses the same Python dependencies as the firmware development shell.
-Some are older than the minimum versions in `pyproject.toml`. Use
-`uv sync --locked` to test against the Python package's locked versions.
-
-## Install from a checkout
-
-Use Python 3.10 or later. On Linux, install the PC/SC service and allow your user to
-open the HID interfaces. If your Python platform needs to build the bindings, install
-the Python, PC/SC, libusb and udev development headers, a C compiler and SWIG.
-On Windows activate the environment with `.venv\Scripts\Activate.ps1`.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
-rsk --help
-```
-
-With uv, use `uv run --locked rsk --help` in the project directory.
-The command and the Python distribution are both named `rsk`.
-
 ## Read one key
 
-rsk 0.4.0 works with RS-Key 0.5.2 and 0.5.3. You can update the CLI
+rsk 0.5.0 works with RS-Key 0.5.2 and 0.5.3. You can update the CLI
 before the firmware. Run `rsk status` and check that the backup state
 appears.
+
+The last Python package was [0.4.0](https://github.com/RS-Key/rsk-cli/tree/b3f60601fb9edc4a2a044561b866cfc50d5bc9bc).
+Keep it in a separate environment for scripts that import `rsk`.
+The Go executable replaces `python -m rsk` for terminal use.
 
 Start a disposable emulator with local USB attached, or connect one intended
 test key. Disconnect other authenticators. Check the selection before making
@@ -71,8 +64,8 @@ If the key reports that storage needs recovery, `rsk storage status`
 also prints the step that failed to stderr on firmware 0.5.3 or later.
 Both status queries are read-only.
 
-For a script, [read the JSON keys](examples/status.py) with
-`python examples/status.py`. Treat the full JSON as private device information.
+For a script, use `rsk status --json`. Treat the full JSON as private device
+information.
 A missing smart card interface can leave the serial number unavailable.
 
 ## Upload a display theme

@@ -3,14 +3,14 @@
 
 # Working on rsk
 
-Keep the installed `rsk` executable, `python -m rsk` and documented argument groups consistent. This client can change a real device.
+Keep the `rsk` executable and the documented argument groups consistent. This client can change a real device.
 
 ## Find the owner of the change
 
-- `rsk/__main__.py` registers command groups. A new group implements `register(sub)`. Keep handlers separate from argument parsing.
-- `ctaphid.py` and `ccid.py` select and communicate with the key. `status.py` and `inventory.py` produce script-facing output.
-- `flash.py` verifies a firmware release. `backup.py`, `secureboot.py`, `otp.py` and `offboard.py` deserve explicit refusal-path tests.
-- `rsk/test_*.py` contains device-free tests. [CONTRACTS.md](CONTRACTS.md) explains the independent fixtures and upstream cross-checks.
+- `internal/rsk/cli.go` declares the commands and flags. Keep handlers separate from argument parsing.
+- `fidodev.go` and `ccid.go` select and communicate with the key. `status.go` and `inventory.go` produce script-facing output.
+- `flash.go` verifies a firmware release. `backup.go`, `secureboot.go`, `otp.go` and `offboard.go` deserve explicit refusal-path tests.
+- Device and process access goes through the fields of `App`. The tests replace them and need no device. [CONTRACTS.md](CONTRACTS.md) explains the independent fixtures and upstream cross-checks.
 
 ## Working discipline
 
@@ -53,8 +53,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and the closest test before editing.
 ## Contracts to protect
 
 - Define a flag's default and valid range once in the command group. Pass
-  the parsed value to the handler. For a changed command, test both entry
-  points and compare exit status, stdout and stderr separately. A failure
+  the parsed value to the handler. For a changed command, compare
+  exit status, stdout and stderr separately. A failure
   before confirmation must leave the stub's write count at zero.
 - Resolve every required interface before a write. Refuse missing and ambiguous devices. Never select the first reader as a fallback.
 - A rejected preflight must send no destructive command. Preserve dry runs, confirmation prompts, refusal codes and read-back checks.
@@ -67,16 +67,14 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and the closest test before editing.
 From the repository root in the environment described in CONTRIBUTING.md, run
 
 ```sh
-ruff format --check rsk examples
-ruff check rsk examples
-python -m mypy -p rsk --exclude 'test_.*'
-python -m pytest -q
-python -m build --no-isolation
-rsk --help
+go vet ./...
+go test -race ./...
+golangci-lint run ./...
+go run ./cmd/rsk --help
 ```
 
 For a public change, update the README example, tests and [changelog](CHANGELOG.md)
-together. Use `rsk.__version__` as the sole package version. Inspect the built package in a fresh directory.
+together. Use `version` in `internal/rsk/app.go` as the sole version.
 Report the command, version, result and any checks you could not run. Distinguish a
 unit test from a live emulator run and from a test on a specific OS.
 
