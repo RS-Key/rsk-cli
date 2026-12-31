@@ -186,9 +186,9 @@ def _await_replug():
                 )
                 warned = True
         elif found:
-            dev = ctaphid.hid.device()
+            dev = ctaphid.FidoDevice(ctaphid.hid.device(), found[0])
             try:
-                dev.open_path(found[0]["path"])
+                dev.open()
                 return dev, ctaphid.ctaphid_init(dev)
             except OSError:
                 dev.close()  # enumerated, HID interface not ready yet

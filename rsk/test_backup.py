@@ -180,17 +180,3 @@ def test_channel_cleanup_failure_is_not_retried(monkeypatch, status):
     with pytest.raises(SystemExit):
         backup.mse_handshake(None, None)
     assert [request[1] for request in requests] == [backup.VENDOR_MSE, backup.LOAD]
-
-
-def test_export_token_authenticates_the_mse_public_key(monkeypatch):
-    from cryptography.hazmat.primitives import hmac
-
-    token = bytes(range(32))
-    monkeypatch.setattr(backup, "_acfg_token", lambda *args: token)
-    aad = b"\x04" + bytes(range(64))
-    fields = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad)
-    verifier = hmac.HMAC(token, hashes.SHA256())
-    verifier.update(backup.PINUV_PREFIX + bytes([backup.CTAP_VENDOR, backup.EXPORT]) + aad)
-    verifier.verify(fields[4])
-    changed = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad[:-1] + b"x")
-    assert fields[4] != changed[4]

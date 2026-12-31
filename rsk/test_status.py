@@ -24,6 +24,31 @@ SERIAL = "a29974d3f40ac7cd"
 SELECT_OK = bytes.fromhex("6f0a8408") + bytes.fromhex(SERIAL)
 
 
+@pytest.mark.parametrize(("bcd", "cmd"), [(0x0C1A, 0x41), (0x0C1B, 0x52), (None, None)])
+def test_status_preserves_get_info_on_vendor_mismatch(monkeypatch, capsys, bcd, cmd):
+    sent = []
+    hid = status.ctaphid
+    device = types.SimpleNamespace(open_path=lambda path: None, close=lambda: None)
+    monkeypatch.setattr(hid, "find", lambda: {"path": b"test", "release_number": bcd})
+    monkeypatch.setattr(hid.hid, "device", lambda: device, raising=False)
+    monkeypatch.setattr(hid, "ctaphid_init", lambda dev: b"test")
+    monkeypatch.setattr(status, "_secure_boot", lambda: None)
+
+    def send(dev, cid, wire):
+        sent.append(wire)
+        return b"\0" + hid.enc({1: ["FIDO_2_1"]}) if wire == b"\x04" else b"\x01"
+
+    monkeypatch.setattr(hid, "send_cbor", send)
+    status.run(types.SimpleNamespace(json=False))
+    out, err = capsys.readouterr()
+    expected = [b"\x04"]
+    if cmd is not None:
+        expected.append(bytes([cmd]) + b"\xa1\x01\x05")
+    assert sent == expected
+    assert "FIDO_2_1" in out and "backup   :" not in out
+    assert "vendor" in err.lower()
+
+
 def test_secure_boot_status_separates_closed_pages_from_hardening(monkeypatch, capsys):
     def transmit(command):
         requests.append(bytes(command))

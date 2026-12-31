@@ -178,6 +178,6 @@ def connect_fido(exclusive=False):
             f"{len(found)} FIDO HID devices attached — this command needs exactly one, "
             "so it cannot act on the wrong device; unplug the others and retry"
         )
-    dev = ctaphid.hid.device()
-    dev.open_path(found[0]["path"])
+    dev = ctaphid.FidoDevice(ctaphid.hid.device(), found[0])
+    dev.open()
     return dev, ctaphid.ctaphid_init(dev)

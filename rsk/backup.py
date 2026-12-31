@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""rsk backup — wallet-style FIDO seed backup/restore over the vendor (0x41) MSE channel.
+"""rsk backup — wallet-style FIDO seed backup/restore over the vendor MSE channel.
 
 The device exports its 32-byte master seed once, at setup, encrypted over an
 ephemeral ECDH channel; rendered here as a BIP-39 24-word phrase or SLIP-39
@@ -30,7 +30,10 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from . import ctaphid
 from .common import add_pin_arg, connect_fido, device_has_pin, die, resolve_pin
 
-CTAP_VENDOR = 0x41
+LEGACY_VENDOR = 0x41
+CTAP_VENDOR = 0x52
+VENDOR_52_RELEASE = 0x0C1B
+ERR_INVALID_COMMAND = 0x01
 VENDOR_MSE, EXPORT, LOAD, FINALIZE, STATE = 1, 2, 3, 4, 5
 # Device-config subcommands (rsk hw --transport fido); targets match rsk-fido consts.rs.
 CONFIG_WRITE, CONFIG_READ = 0x0C, 0x0D
@@ -83,9 +86,32 @@ def register(sub):
     g.add_parser("status", help="print {sealed, has_seed}").set_defaults(func=cmd_status)
 
 
-def _vendor(dev, cid, fields):
-    r = ctaphid.send_cbor(dev, cid, bytes([CTAP_VENDOR]) + ctaphid.enc(fields))
+class VendorUnavailable(Exception):
+    """A read-only inventory can report this per key and continue."""
+
+
+def vendor_command(dev) -> int:
+    bcd = ctaphid.usb_release(dev)
+    if not bcd:
+        raise VendorUnavailable("Vendor command unavailable. Cannot read USB bcdDevice.")
+    return CTAP_VENDOR if bcd >= VENDOR_52_RELEASE else LEGACY_VENDOR
+
+
+def vendor_request(dev, cid, fields):
+    command = vendor_command(dev)
+    r = ctaphid.send_cbor(dev, cid, bytes([command]) + ctaphid.enc(fields))
+    if r[0] == ERR_INVALID_COMMAND:
+        raise VendorUnavailable(
+            f"Vendor command {command:#04x} rejected. Check firmware and USB bcdDevice."
+        )
     return r[0], (ctaphid.decode(r[1:]) if len(r) > 1 and r[0] == 0 else None)
+
+
+def _vendor(dev, cid, fields):
+    try:
+        return vendor_request(dev, cid, fields)
+    except VendorUnavailable as exc:
+        die(str(exc))
 
 
 def _die_pin_required(st):
@@ -173,9 +199,13 @@ def _gated(subcmd, subpara, dev, cid, pin, *, mse_pub=None):
     if subpara is not None:
         fields[2] = subpara
     if pin is not None:
+        try:
+            command = vendor_command(dev)
+        except VendorUnavailable as exc:
+            die(str(exc))
         token = _acfg_token(dev, cid, pin)
         raw = ctaphid.enc(subpara) if subpara is not None else b""
-        vp = PINUV_PREFIX + bytes([CTAP_VENDOR, subcmd]) + raw
+        vp = PINUV_PREFIX + bytes([command, subcmd]) + raw
         if subcmd == EXPORT:
             vp += mse_pub
         h = chmac.HMAC(token, hashes.SHA256())

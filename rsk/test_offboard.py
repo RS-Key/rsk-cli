@@ -423,9 +423,15 @@ def _clock(monkeypatch, step=10.0):
 def test_await_replug_opens_only_the_key_that_came_back(monkeypatch):
     monkeypatch.setattr(offboard.time, "sleep", lambda s: None)
     opened = _handles(monkeypatch)
-    _enumerations(monkeypatch, [{"path": b"old"}], [], [{"path": b"new"}])
+    _enumerations(
+        monkeypatch,
+        [{"path": b"old", "release_number": 0x0C16}],
+        [],
+        [{"path": b"new", "release_number": 0x0C1B}],
+    )
     dev, cid = offboard._await_replug()
     assert (dev.path, cid) == (b"new", b"cid9")
+    assert dev.release_number == 0x0C1B
     assert len(opened) == 1  # the pre-replug handle was never opened
 
 

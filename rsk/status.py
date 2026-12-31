@@ -9,11 +9,12 @@ fatal.
 """
 
 import json
+import sys
 
 from . import ccid, ctaphid
-from .backup import CTAP_VENDOR
 from .backup import STATE as VENDOR_STATE
-from .common import sanitize_join
+from .backup import vendor_request
+from .common import sanitize, sanitize_join
 from .secureboot import copy_status, page_lock_text
 
 RESCUE_AID = [0xA0, 0x58, 0x3F, 0xC1, 0x9B, 0x7E, 0x4F, 0x21]
@@ -99,8 +100,8 @@ def _fido():
     if not info:
         return {"present": False}
     out = {"present": True}
-    dev = ctaphid.hid.device()
-    dev.open_path(info["path"])
+    dev = ctaphid.FidoDevice(ctaphid.hid.device(), info)
+    dev.open()
     try:
         cid = ctaphid.ctaphid_init(dev)
         r = ctaphid.send_cbor(dev, cid, bytes([ctaphid.CTAP_GET_INFO]))
@@ -112,9 +113,9 @@ def _fido():
             opts = gi.get(4) or {}
             out["clientPin"] = bool(opts.get("clientPin"))
             out["options"] = sorted(k for k, v in opts.items() if v)
-        rb = ctaphid.send_cbor(dev, cid, bytes([CTAP_VENDOR]) + ctaphid.enc({1: VENDOR_STATE}))
-        if rb[0] == 0:
-            out.update(backup_fields(ctaphid.decode(rb[1:])))
+        result, state = vendor_request(dev, cid, {1: VENDOR_STATE})
+        if result == 0:
+            out.update(backup_fields(state))
     except Exception as e:
         out["error"] = str(e)
     finally:
@@ -158,6 +159,8 @@ def register(sub):
 
 def run(args):
     s = gather()
+    if s["fido"].get("error"):
+        print(sanitize(s["fido"]["error"]), file=sys.stderr)
     if args.json:
         print(json.dumps(s))
         return

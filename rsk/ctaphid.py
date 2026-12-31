@@ -121,6 +121,33 @@ def decode(b):
     return _dec(b, 0)[0]
 
 
+class FidoDevice:
+    """Keep the USB release number with its HID path, even if another key arrives."""
+
+    def __init__(self, handle, info):
+        self.path = info["path"]
+        self.release_number = info.get("release_number")
+        self._handle = handle
+
+    def open(self):
+        self._handle.open_path(self.path)
+
+    def close(self):
+        self._handle.close()
+
+    def read(self, size, timeout):
+        return self._handle.read(size, timeout)
+
+    def write(self, data):
+        return self._handle.write(data)
+
+
+def usb_release(dev) -> int:
+    """Return zero if this transport cannot report a USB release number."""
+    bcd = getattr(dev, "release_number", None)
+    return bcd if type(bcd) is int and 0 < bcd <= 0xFFFF else 0
+
+
 def find():
     """The single FIDO HID device, or None. Prefer `find_all` when it matters which
     device is acted on — this returns the first match and cannot tell you there were

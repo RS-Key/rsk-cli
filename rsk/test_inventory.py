@@ -51,6 +51,39 @@ class _Dev:
         pass
 
 
+@pytest.mark.parametrize("usage_page", [0, inventory.ctaphid.FIDO_USAGE_PAGE])
+def test_inventory_uses_each_hid_release_and_keeps_unavailable_keys(monkeypatch, usage_page):
+    transport = inventory.ctaphid
+    records = [
+        {"path": path, "release_number": bcd, "usage_page": usage_page}
+        for path, bcd in [(b"new", 0x0C1B), (b"unknown", None), (b"old", 0x0C16)]
+    ]
+    records.insert(1, {"path": b"otp", "release_number": 0x0C1B, "usage_page": 0})
+    monkeypatch.setattr(transport, "_declares_fido", lambda path: path != b"otp")
+    monkeypatch.setattr(transport.hid, "enumerate", lambda: records, raising=False)
+    monkeypatch.setattr(transport.hid, "device", _Dev, raising=False)
+    monkeypatch.setattr(transport, "ctaphid_init", lambda dev: b"abcd")
+    sent = []
+
+    def send(dev, cid, wire):
+        sent.append((dev.path, wire[0]))
+        return b"\x00" + transport.enc({1: ["FIDO_2_1"]} if wire == b"\x04" else {})
+
+    monkeypatch.setattr(transport, "send_cbor", send)
+    new, missing, old = inventory._hid_records()
+    assert new["bcd_device"] == "0x0c1b" and old["bcd_device"] == "0x0c16"
+    assert "bcdDevice" in missing["error"] and missing["versions"] == ["FIDO_2_1"]
+    assert sent == [
+        (b"new", 4),
+        (b"new", 0x52),
+        (b"new", 0x52),
+        (b"unknown", 4),
+        (b"old", 4),
+        (b"old", 0x41),
+        (b"old", 0x41),
+    ]
+
+
 def test_list_records_a_key_whose_chain_the_device_cannot_use(monkeypatch):
     hid = inventory.ctaphid.hid
     monkeypatch.setattr(
@@ -64,7 +97,7 @@ def test_list_records_a_key_whose_chain_the_device_cannot_use(monkeypatch):
     monkeypatch.setattr(inventory.ctaphid, "send_cbor", lambda dev, cid, req: b"\x01")
     monkeypatch.setattr(
         inventory,
-        "_vendor",
+        "vendor_request",
         lambda dev, cid, fields: (
             (0, {1: True}) if fields == {1: inventory.ATT_STATE} else (1, None)
         ),
