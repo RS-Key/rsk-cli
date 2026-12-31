@@ -5,7 +5,7 @@
 
 ## Unreleased
 
-- Rewrite the CLI in Go. It is now one binary for Linux, macOS and Windows and
+- Rewrite the CLI in Go for 0.5.0. It is one binary for Linux, macOS and Windows and
   needs no Python, C compiler or libusb. Commands and flags are unchanged.
   The spacing of the JSON output differs, so parse it instead of matching text.
 - Remove the Python package. `pip install`, `python -m rsk`, `import rsk` and

@@ -777,6 +777,20 @@ func TestStatusJSON(t *testing.T) {
 	}
 }
 
+func TestVersionMatchesInstallGuideWithoutDevice(t *testing.T) {
+	h := newHarness(t)
+	h.run(t, 0, "--version")
+
+	want := "rsk " + version
+	if h.out.String() != want+"\n" || h.err.Len() != 0 || len(h.binds) != 0 {
+		t.Fatalf("stdout %q, stderr %q, interfaces %v", h.out, h.err, h.binds)
+	}
+
+	if !strings.Contains(readContract(t, "../../README.md"), want+" ") {
+		t.Fatalf("README.md does not identify %s", want)
+	}
+}
+
 func TestUsageErrorsExitWithTwo(t *testing.T) {
 	for _, args := range [][]string{
 		{}, {"nope"}, {"lock"}, {"led", "--color", "pink"}, {"led", "--steady", "--blink"},

@@ -10,12 +10,12 @@ PC/SC. It also works with a locally attached
 
 ## Install
 
-Download the archive for your system from the
-[releases](https://github.com/RS-Key/rsk-cli/releases), or build from a
-checkout with the Go version in `go.mod`.
+Build from a checkout with the Go version in `go.mod`. Check which copy
+of `rsk` runs if you also have the Python command on your PATH.
 
 ```sh
 go install ./cmd/rsk
+rsk --version
 rsk --help
 ```
 
@@ -35,9 +35,13 @@ nix develop
 
 ## Read one key
 
-rsk 0.4.0 works with RS-Key 0.5.2 and 0.5.3. You can update the CLI
+rsk 0.5.0 works with RS-Key 0.5.2 and 0.5.3. You can update the CLI
 before the firmware. Run `rsk status` and check that the backup state
 appears.
+
+The last Python package was [0.4.0](https://github.com/RS-Key/rsk-cli/tree/b3f60601fb9edc4a2a044561b866cfc50d5bc9bc).
+Keep it in a separate environment for scripts that import `rsk`.
+The Go executable replaces `python -m rsk` for terminal use.
 
 Start a disposable emulator with local USB attached, or connect one intended
 test key. Disconnect other authenticators. Check the selection before making
