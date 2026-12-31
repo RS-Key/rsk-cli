@@ -15,9 +15,9 @@ import (
 // slip39Vector is a secret split by github.com/gavincarr/go-slip39 v0.1.3,
 // the library this port used before.
 type slip39Vector struct {
-	Secret    string   `json:"secret"`
-	Threshold int      `json:"threshold"`
-	Shares    []string `json:"shares"`
+	ExpectedHex string   `json:"expected_hex"`
+	Threshold   int      `json:"threshold"`
+	Shares      []string `json:"shares"`
 }
 
 func slip39Vectors(t *testing.T) []slip39Vector {
@@ -38,7 +38,7 @@ func slip39Vectors(t *testing.T) []slip39Vector {
 
 func TestSLIP39RestoresSharesOfThePreviousLibrary(t *testing.T) {
 	for _, vector := range slip39Vectors(t) {
-		want, err := hex.DecodeString(vector.Secret)
+		want, err := hex.DecodeString(vector.ExpectedHex)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +101,7 @@ func TestSLIP39AcceptsCapitalsAndExtraSpaces(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if hex.EncodeToString(got) != vector.Secret {
-		t.Errorf("got %x, want %s", got, vector.Secret)
+	if hex.EncodeToString(got) != vector.ExpectedHex {
+		t.Errorf("got %x, want %s", got, vector.ExpectedHex)
 	}
 }

@@ -1,13 +1,13 @@
 [
   {
-    "secret": "2216c841c11cd784ff3ce1135ad6582c772f8bd5f960bc0fb7562564082f6988",
+    "expected_hex": "2216c841c11cd784ff3ce1135ad6582c772f8bd5f960bc0fb7562564082f6988",
     "threshold": 1,
     "shares": [
       "theory lilac academic academic antenna fortune smart hamster season antenna sympathy rumor scandal patrol wrist unkind reject screw grill best smith making both acid fragment ceramic chew have thorn temple invasion black inherit"
     ]
   },
   {
-    "secret": "9f766c9cc385608c088bf50309e28ff1d47947ec695268473af84e5333ef0555",
+    "expected_hex": "9f766c9cc385608c088bf50309e28ff1d47947ec695268473af84e5333ef0555",
     "threshold": 2,
     "shares": [
       "dictate keyboard academic acid alpha evil evoke timely decent fishing inherit champion platform toxic guitar decorate peanut sympathy traveler diploma human carbon dilemma undergo taste wrist flame activity forward drug kitchen velvet silent",
@@ -16,7 +16,7 @@
     ]
   },
   {
-    "secret": "81ad3187cf8a35dcf617f7d3c7ca5d328e58ec8f24305994d03be04065fb3e3b",
+    "expected_hex": "81ad3187cf8a35dcf617f7d3c7ca5d328e58ec8f24305994d03be04065fb3e3b",
     "threshold": 3,
     "shares": [
       "slim wisdom academic acne always brother large oral spark apart segment writing disaster playoff again inmate educate dream agency award hazard standard grill axle military spark making flame minister coal move railroad engage",
@@ -27,7 +27,7 @@
     ]
   },
   {
-    "secret": "cd3033a9c45170e0acd48a75656523871b58292e59267dc0d45075c7655c5c66",
+    "expected_hex": "cd3033a9c45170e0acd48a75656523871b58292e59267dc0d45075c7655c5c66",
     "threshold": 16,
     "shares": [
       "center busy academic afraid artist afraid verify ancient hamster surprise olympic plains adjust index reward findings length total fortune branch render pecan machine crazy sharp ounce fumes curly network mailman fancy emerald tension",
@@ -49,7 +49,7 @@
     ]
   },
   {
-    "secret": "5d98f4f23ebe798db9a9ff55b4adde0b",
+    "expected_hex": "5d98f4f23ebe798db9a9ff55b4adde0b",
     "threshold": 2,
     "shares": [
       "trust spend academic acid carpet bishop sugar sharp royal making usual become amuse network slim remove escape level negative pecan",
