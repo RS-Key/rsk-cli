@@ -19,98 +19,63 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         inherit (pkgs) lib;
-        project = (builtins.fromTOML (builtins.readFile ./pyproject.toml)).project;
-        runtime = ps: [
-          ps.hidapi
-          ps.cryptography
-          ps.pyscard
-          ps.fido2
-          ps.mnemonic
-          ps.shamir-mnemonic
-        ];
-        source = lib.fileset.toSource {
-          root = ./.;
-          fileset = lib.fileset.fileFilter (file: file.hasExt "py" && !lib.hasPrefix "test_" file.name) ./rsk;
-        };
-        module = pkgs.python3Packages.toPythonModule (
-          pkgs.runCommand "rsk-python"
-            {
-              propagatedBuildInputs = runtime pkgs.python3Packages;
-              meta.license = lib.licenses.agpl3Only;
-            }
-            ''
-              mkdir -p "$out/${pkgs.python3.sitePackages}"
-              cp -R ${source}/rsk "$out/${pkgs.python3.sitePackages}/"
-            ''
-        );
-        python = pkgs.python3.withPackages (_: [ module ]);
-        cli = pkgs.writeShellApplication {
-          name = project.name;
-          text = ''
-            unset PYTHONPATH
-            exec ${python}/bin/python -P -m rsk "$@"
+        go = pkgs.go_1_27;
+        cli = pkgs.buildGoModule.override { inherit go; } {
+          pname = "rsk";
+          version = builtins.head (
+            builtins.match ".*\n\tversion += \"([^\"]+)\".*" (builtins.readFile ./internal/rsk/app.go)
+          );
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./cmd
+              ./internal
+              ./contracts
+              ./go.mod
+              ./go.sum
+              ./README.md
+            ];
+          };
+          vendorHash = "sha256-UL/AqNENjAvdLGpuXH3a9ID/RVmlUqNLmNM0/BYiyZ0=";
+          env.CGO_ENABLED = 0;
+          ldflags = [
+            "-s"
+            "-w"
+          ];
+          nativeBuildInputs = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.makeWrapper;
+          checkPhase = "go test ./...";
+          # The PC/SC client is loaded at run time.
+          postInstall = lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+            wrapProgram $out/bin/rsk \
+              --suffix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.pcsclite ]}
           '';
           meta = {
-            inherit (project) description;
+            description = "RS-Key device CLI";
             license = lib.licenses.agpl3Only;
+            mainProgram = "rsk";
           };
         };
         app = {
           type = "app";
           program = lib.getExe cli;
         };
-        tests = lib.fileset.toSource {
-          root = ./.;
-          fileset = lib.fileset.unions [
-            ./rsk
-            ./contracts
-            ./pyproject.toml
-            ./README.md
-          ];
-        };
       in
       {
         packages = {
           default = cli;
           rsk = cli;
-          rsk-python = module;
         };
         apps = {
           default = app;
           rsk = app;
         };
-        checks.rsk =
-          pkgs.runCommand "rsk-tests"
-            {
-              nativeBuildInputs = [
-                cli
-                (pkgs.python3.withPackages (ps: [
-                  module
-                  ps.pytest
-                ]))
-              ];
-            }
-            ''
-              cp -R ${tests} source
-              chmod -R u+w source
-              cd source
-              python -m pytest -q
-              cd ..
-              python -P -c 'from rsk import backup, lock, pq_attestation'
-              rsk --help > "$out"
-            '';
+        checks.rsk = cli;
         devShells.default = pkgs.mkShell {
           packages = [
             cli
-            (pkgs.python3.withPackages (ps: [
-              module
-              ps.pytest
-              ps.build
-              ps.hatchling
-              ps.mypy
-            ]))
-            pkgs.ruff
-            pkgs.uv
+            go
+            pkgs.golangci-lint
+            pkgs.goreleaser
           ];
         };
         formatter = pkgs.nixfmt;
