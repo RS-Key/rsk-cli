@@ -7,11 +7,15 @@
 
 ### 0.4.0
 
-- Vendor operations require RS-Key 0.5.3 or later. Update the firmware
-  and CLI together. Stay on rsk 0.3.65 for RS-Key 0.5.2.
-- Requests and PIN authentication now use CTAP command `0x52`. The client
-  never retries with `0x41`. On an older key, `rsk status --json` keeps
-  the standard FIDO fields and reports the mismatch in `fido.error`.
+- Update the CLI before upgrading a key. This version works with RS-Key
+  0.5.2 and 0.5.3. Each connection uses USB `bcdDevice` to select `0x41`
+  below `0x0C1B` or `0x52` starting at `0x0C1B` for both the request and
+  PIN authentication. The CLI never retries with the other command.
+- If the USB release number is unavailable or the key rejects the command,
+  `rsk status --json` keeps the standard FIDO fields and reports the
+  problem in `fido.error`.
+- `rsk inventory list` now checks the HID report descriptor when Linux
+  reports a zero usage page. This lets it find the same keys as `rsk status`.
 
 ### 0.3.65
 

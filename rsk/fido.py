@@ -221,7 +221,7 @@ def list_passkeys(args):
             print(f"   user={sanitize(name)}  credId={cid.hex()[:24]}…")
 
 
-# --- org attestation (vendor 0x52 subcommands 0x09-0x0B) ---------------------
+# --- org attestation (vendor subcommands 0x09-0x0B) ---------------------
 # Provisions the P-256 enterprise key for U2F and classical FIDO2 attestation
 # instead of the per-device self-signed cert. The private key crosses the wire
 # ChaCha20-Poly1305-wrapped on the same MSE channel the seed backup uses.

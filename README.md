@@ -46,9 +46,9 @@ The command and the Python distribution are both named `rsk`.
 
 ## Read one key
 
-With rsk 0.4.0, use RS-Key 0.5.3 or later for vendor operations.
-For firmware 0.5.2, keep rsk 0.3.65. After updating both, run
-`rsk status` and check that the backup state appears.
+rsk 0.4.0 works with RS-Key 0.5.2 and 0.5.3. You can update the CLI
+before the firmware. Run `rsk status` and check that the backup state
+appears.
 
 Start a disposable emulator with local USB attached, or connect one intended
 test key. Disconnect other authenticators. Check the selection before making

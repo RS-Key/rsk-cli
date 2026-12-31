@@ -25,7 +25,14 @@ import sys
 
 from . import ccid, ctaphid
 from .audit import AUDIT_CHECKPOINT, _fingerprint, verify_checkpoint
-from .backup import ERR_NOT_ALLOWED, _die_pin_required, _die_touch_denied, _gated, _vendor
+from .backup import (
+    ERR_NOT_ALLOWED,
+    _die_pin_required,
+    _die_touch_denied,
+    _gated,
+    _vendor,
+    vendor_request,
+)
 from .common import (
     add_pin_arg,
     connect_fido,
@@ -112,16 +119,14 @@ def _ccid_records():
 def _hid_records():
     """One record per FIDO HID device (usage page 0xF1D0)."""
     out = []
-    for info in ctaphid.hid.enumerate():
-        if info.get("usage_page") != ctaphid.FIDO_USAGE_PAGE:
-            continue
+    for info in ctaphid.find_all():
+        dev = ctaphid.FidoDevice(ctaphid.hid.device(), info)
         rec = {
             "product": info.get("product_string"),
-            "bcd_device": f"0x{info.get('release_number', 0):04x}",
+            "bcd_device": f"0x{ctaphid.usb_release(dev):04x}",
         }
-        dev = ctaphid.hid.device()
         try:
-            dev.open_path(info["path"])
+            dev.open()
             cid = ctaphid.ctaphid_init(dev)
             r = ctaphid.send_cbor(dev, cid, bytes([ctaphid.CTAP_GET_INFO]))
             if r[0] == 0:
@@ -130,12 +135,12 @@ def _hid_records():
                 rec["versions"] = gi.get(1)
                 rec["aaguid"] = gi.get(3).hex() if gi.get(3) else None
                 rec["client_pin"] = bool((gi.get(4) or {}).get("clientPin"))
-            st, m = _vendor(dev, cid, {1: VENDOR_STATE})
+            st, m = vendor_request(dev, cid, {1: VENDOR_STATE})
             if st == 0:
                 rec["backup"] = {"sealed": bool(m.get(1)), "has_seed": bool(m.get(2))}
                 if 3 in m:
                     rec["lock"] = {"locked": bool(m.get(3)), "unlocked": bool(m.get(4))}
-            st, m = _vendor(dev, cid, {1: ATT_STATE})
+            st, m = vendor_request(dev, cid, {1: ATT_STATE})
             if st == 0:
                 rec["org_attestation"] = _org_attestation(m)
         except Exception as e:
