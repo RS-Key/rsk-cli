@@ -8,41 +8,30 @@ firmware image before an update. The CLI talks to the device over FIDO HID and
 PC/SC. It also works with a locally attached
 [RS-Key Emulator](https://docs.rskey.dev/emulator/overview.html).
 
+## Install
+
+Download the archive for your system from the
+[releases](https://github.com/RS-Key/rsk-cli/releases), or build from a
+checkout with the Go version in `go.mod`.
+
+```sh
+go install ./cmd/rsk
+rsk --help
+```
+
+`rsk` is one binary for Linux, macOS and Windows. On Linux, card commands need
+the PC/SC service, and your user must be allowed to open the HID interfaces.
+
 ## With Nix
 
-The flake targets Apple silicon and Linux on x86-64 or ARM64.
-Run the CLI without installing a Python package.
+The flake targets Apple silicon and Linux on x86-64 or ARM64. The default
+package and app are called `rsk`.
 
 ```sh
 nix run . -- --help
 nix flake check
 nix develop
 ```
-
-The default package and app are also called `rsk`. To import the CLI
-modules in another Nix project, include `rsk-python` in
-`python3.withPackages`. These modules can change between CLI releases.
-
-Nix uses the same Python dependencies as the firmware development shell.
-Some are older than the minimum versions in `pyproject.toml`. Use
-`uv sync --locked` to test against the Python package's locked versions.
-
-## Install from a checkout
-
-Use Python 3.10 or later. On Linux, install the PC/SC service and allow your user to
-open the HID interfaces. If your Python platform needs to build the bindings, install
-the Python, PC/SC, libusb and udev development headers, a C compiler and SWIG.
-On Windows activate the environment with `.venv\Scripts\Activate.ps1`.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
-rsk --help
-```
-
-With uv, use `uv run --locked rsk --help` in the project directory.
-The command and the Python distribution are both named `rsk`.
 
 ## Read one key
 
@@ -71,8 +60,8 @@ If the key reports that storage needs recovery, `rsk storage status`
 also prints the step that failed to stderr on firmware 0.5.3 or later.
 Both status queries are read-only.
 
-For a script, [read the JSON keys](examples/status.py) with
-`python examples/status.py`. Treat the full JSON as private device information.
+For a script, use `rsk status --json`. Treat the full JSON as private device
+information.
 A missing smart card interface can leave the serial number unavailable.
 
 ## Upload a display theme

@@ -11,7 +11,7 @@ example arguments and dashboard hints. Key paths use synthetic filenames. Treat 
 commands in the fixtures. Some describe irreversible operations.
 
 For a live comparison, set `RS_KEY_SOURCE` to a matching RS-Key checkout and
-`RSK_TUI_SOURCE` to a dashboard checkout. Run `python -m pytest -q` again.
+`RSK_TUI_SOURCE` to a dashboard checkout. Run `go test ./internal/rsk` again.
 The tests then read the original definitions, command examples and hints.
 Refresh fixtures only after reviewing any changes in the original specification.
 Keep the firmware repository, tag and workflow pins in the release verifier.
