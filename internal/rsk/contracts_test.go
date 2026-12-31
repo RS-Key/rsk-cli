@@ -171,10 +171,15 @@ func TestDocumentedCommandsParse(t *testing.T) {
 	}
 
 	count := 0
+	production := false
 
 	for _, path := range paths {
 		for _, command := range documentedCommands(t, path) {
 			count++
+
+			if path == filepath.Join(firmwareSource(), "docs", "production.md") {
+				production = true
+			}
 
 			t.Run(command.where, func(t *testing.T) {
 				// Run from an empty folder: a command must not find or leave files.
@@ -191,6 +196,10 @@ func TestDocumentedCommandsParse(t *testing.T) {
 	// A scanner that matches nothing would pass every case above.
 	if count < 20 {
 		t.Errorf("found only %d commands in the docs", count)
+	}
+
+	if !production {
+		t.Error("no CLI examples found in docs/production.md")
 	}
 }
 
@@ -268,7 +277,11 @@ func TestAttestationChainLimitMatchesTheFirmware(t *testing.T) {
 	const cert, vendor = "rsk-fido/src/cert.rs", "rsk-fido/src/vendor.rs"
 
 	store := rustSum(t, "rsk-fs/src/lib.rs", "MAX_VALUE_BYTES") - 1 - 2*rustSum(t, cert, "ATT_CHAIN_MAX_CERTS")
+
 	mac := rustSum(t, vendor, "MAX_RAW_SUBPARA") - rustSum(t, vendor, "ATT_SUBPARA_OVERHEAD")
+	if store < mac {
+		t.Errorf("storage (%d) now limits the chain before the MAC buffer (%d)", store, mac)
+	}
 
 	// The third limit is checked when the firmware is built and is slack today.
 	if got, want := rustConst(t, cert, "ATT_CHAIN_MAX"), "min3(CHAIN_CAP_STORE, CHAIN_CAP_MAC, CHAIN_CAP_RESPONSE)"; got != want {

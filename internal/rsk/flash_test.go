@@ -117,6 +117,7 @@ func TestFlashRunsTheChecksInOrder(t *testing.T) {
 
 	h.wantOut(t, "Rekor entry checked")
 	h.wantOut(t, "sha256 matches")
+	h.wantOut(t, "at "+testTag+" (attestation)")
 	h.wantOut(t, "rebooted into the new image")
 
 	h.tools = nil
@@ -138,6 +139,8 @@ func TestFlashTools(t *testing.T) {
 		want  string // "" is success
 	}{
 		"signed at the tag":            {signed(testSigner, releaseRepo, testTag), all, ""},
+		"signature rejected":           {releaseTools{fail: "cosign"}, "cosign", "does not verify"},
+		"attestation rejected":         {releaseTools{fail: "gh"}, "cosign gh", "gh attestation verify failed"},
 		"signed on a branch":           {signed(testSigner, releaseRepo, "refs/heads/main"), "cosign", "does not verify"},
 		"signed at another tag":        {signed(testSigner, releaseRepo, "refs/tags/v0.9.9"), "cosign", "does not verify"},
 		"signed on another host":       {signed(strings.Replace(testSigner, "github.com", "githubXcom", 1), releaseRepo, testTag), "cosign", "does not verify"},
@@ -158,6 +161,21 @@ func TestFlashTools(t *testing.T) {
 			h := tc.tools.harness(t)
 			h.run(t, min(len(tc.want), 1), "flash", releaseDir(t, ""))
 			h.wantErr(t, tc.want)
+
+			switch {
+			case tc.tools.fail == "cosign":
+				h.wantErr(t, "cosign said no")
+			case tc.tools.missing == "cosign":
+				h.wantErr(t, "https://docs.sigstore.dev/")
+			case tc.tools.missing == "gh":
+				h.wantErr(t, "provenance was NOT checked")
+			case tc.tools.ghError != "":
+				h.wantErr(t, testTag)
+
+				if strings.Contains(h.err.String(), "verify failed") {
+					t.Error("reported an outdated tool as a verification failure")
+				}
+			}
 
 			if h.calls() != tc.calls {
 				t.Errorf("ran %q, want %q", h.calls(), tc.calls)
@@ -220,6 +238,10 @@ func TestFlashReleaseFiles(t *testing.T) {
 			h.run(t, 1, "flash", image)
 			h.wantErr(t, tc.want)
 
+			if strings.Contains(tc.want, "not found") {
+				h.wantErr(t, "--local-build")
+			}
+
 			if h.calls() != tc.calls {
 				t.Errorf("%s: ran %q, want %q", name, h.calls(), tc.calls)
 			}
@@ -233,6 +255,22 @@ func TestReleaseTag(t *testing.T) {
 		got, err := releaseTag([]sumsEntry{{"0", "rs-key-" + tag + "-std.uf2"}, {"0", "rs-key-" + tag + "-sbom.cdx.json"}})
 		if got != tag || err != nil {
 			t.Errorf("%s: got %q, %v", tag, got, err)
+		}
+
+		image := releaseDir(t, "")
+		sums := filepath.Join(filepath.Dir(image), sumsFile)
+
+		contents := strings.Replace(readContract(t, sums), "v1.0.0-sbom", tag+"-sbom", 1)
+		if err := os.WriteFile(sums, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		ref := "refs/tags/" + tag
+		h := releaseTools{signer: testSigner, repo: releaseRepo, ref: ref, attested: ref}.harness(t)
+		h.run(t, 0, "flash", image)
+
+		if h.calls() != "cosign gh info load reboot" {
+			t.Errorf("%s: ran %q", tag, h.calls())
 		}
 	}
 }

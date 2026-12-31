@@ -310,6 +310,10 @@ func TestAttestationStatus(t *testing.T) {
 	h.wantOut(t, "2132-byte cap")
 	h.wantOut(t, "`rsk fido attestation import`")
 
+	if strings.Contains(h.out.String(), "chain hash") {
+		t.Error("printed a hash for a missing chain")
+	}
+
 	// PQ records say nothing about the P-256 signer.
 	key.answers[vendorAttState] = fields{1: false, 3: true}
 

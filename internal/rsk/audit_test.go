@@ -20,6 +20,22 @@ func journalEntry(event byte, detail []byte, repeats uint16) auditEntry {
 	return e
 }
 
+func TestAuditUptimeUsesMilliseconds(t *testing.T) {
+	record := journalEntry(evtReset, nil, 0)
+	binary.LittleEndian.PutUint32(record, 7)
+	binary.LittleEndian.PutUint32(record[4:], 12_300)
+	record[9] = 3
+
+	h := newHarness(t)
+	h.printJournal(&journal{raw: record})
+
+	lines := strings.Split(strings.TrimSpace(h.out.String()), "\n")
+	if len(lines) != 2 || !strings.HasPrefix(strings.Join(strings.Fields(lines[0]), " "), "seq uptime event aux ") ||
+		!strings.HasPrefix(strings.Join(strings.Fields(lines[1]), " "), "7 12.3s RESET 3 ") {
+		t.Errorf("journal = %q", h.out.String())
+	}
+}
+
 func TestAuditEntryDetail(t *testing.T) {
 	probe := bytes.Repeat([]byte{0xaa}, 8)
 
