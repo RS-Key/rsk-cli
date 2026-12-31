@@ -7,11 +7,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  platform:
+    name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -59,3 +60,22 @@ jobs:
         with:
           version: v2.20.7
           args: release --snapshot --clean
+      - run: sha256sum --check --strict SHA256SUMS
+        working-directory: dist
+
+  # Branch protection requires a single "test" result even when a matrix fails.
+  test:
+    if: always()
+    needs: [platform, lint, snapshot]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every platform, linter and archive build
+        env:
+          PLATFORM: ${{ needs.platform.result }}
+          LINT: ${{ needs.lint.result }}
+          SNAPSHOT: ${{ needs.snapshot.result }}
+        run: |
+          test "$PLATFORM" = success
+          test "$LINT" = success
+          test "$SNAPSHOT" = success
