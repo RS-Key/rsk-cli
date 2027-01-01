@@ -551,11 +551,11 @@ func (a *App) ledCommand() *cobra.Command {
 
 func (a *App) hwCommand() *cobra.Command {
 	var (
-		opts                          hwOptions
-		ledPin, ledNum, touch         int
-		manufacturer, product         string
-		driver, order, transport, pin *string
-		cmd                           *cobra.Command
+		opts                            hwOptions
+		ledPin, ledNum, touch           int
+		manufacturer, product, firmware string
+		driver, order, transport, pin   *string
+		cmd                             *cobra.Command
 	)
 
 	cmd = leaf("hw", "device hardware + USB-identity config via the phy record", cobra.NoArgs,
@@ -565,6 +565,7 @@ func (a *App) hwCommand() *cobra.Command {
 			opts.touchTimeout = optional(cmd, "touch-timeout", &touch)
 			opts.manufacturer = optional(cmd, "manufacturer", &manufacturer)
 			opts.product = optional(cmd, "product", &product)
+			opts.firmware = optional(cmd, "firmware-version", &firmware)
 			opts.ledDriver, opts.ledOrder = *driver, *order
 			opts.overFIDO = *transport == "fido"
 
@@ -578,6 +579,7 @@ func (a *App) hwCommand() *cobra.Command {
 	flags.IntVar(&touch, "touch-timeout", 0, "touch-wait timeout in seconds, 10-255")
 	flags.StringVar(&manufacturer, "manufacturer", "", "USB iManufacturer string (up to 30 bytes)")
 	flags.StringVar(&product, "product", "", "USB iProduct string (up to 30 bytes)")
+	flags.StringVar(&firmware, "firmware-version", "", "reported firmware version: info, default, or X.Y.Z (0-255 each)")
 	flags.BoolVar(&opts.get, "get", false, "read the current phy config and exit")
 	flags.BoolVar(&opts.noReboot, "no-reboot", false, "don't reboot after writing")
 
