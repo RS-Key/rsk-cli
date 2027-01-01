@@ -21,6 +21,7 @@ const (
 	tagLEDOrder        = 0x0d
 	tagLEDNum          = 0x0e
 	tagUSBManufacturer = 0x0f
+	tagFirmwareVersion = 0x10
 
 	romuLEDDriver = 4
 	// minTouchTimeout is the firmware floor; it silently raises anything lower.
@@ -163,10 +164,11 @@ func (a *App) showPHY(p phyRecord) {
 }
 
 type hwOptions struct {
-	ledPin, ledNum, touchTimeout *int
-	ledDriver, ledOrder          string
-	manufacturer, product        *string
-	get, noReboot, overFIDO      bool
+	ledPin, ledNum, touchTimeout    *int
+	ledDriver, ledOrder             string
+	manufacturer, product, firmware *string
+	reported                        []byte
+	get, noReboot, overFIDO         bool
 }
 
 func (o hwOptions) readOnly() bool {
@@ -228,6 +230,16 @@ func (a *App) applyPHY(p *phyRecord, o hwOptions) error {
 }
 
 func (a *App) hw(ctx context.Context, o hwOptions, pinFlag string) error {
+	if o.firmware != nil {
+		if o.get || !o.readOnly() {
+			return die("use --firmware-version separately from --get or other hardware settings")
+		}
+
+		if err := o.parseFirmware(); err != nil {
+			return err
+		}
+	}
+
 	if o.overFIDO {
 		return a.hwFIDO(ctx, o, pinFlag)
 	}
@@ -248,6 +260,34 @@ func (a *App) hw(ctx context.Context, o hwOptions, pinFlag string) error {
 		return quit("SELECT rescue AID failed: %s (firmware too old?)", swHex(r.Status))
 	}
 
+	if o.firmware != nil {
+		read := func(target int) ([]byte, error) {
+			selector := byte(0x01)
+			if target == configTargetVersion {
+				selector = rescueReadVersion
+			}
+
+			r, err := rescueRead(ctx, c, selector, 0)
+			if err != nil {
+				return nil, err
+			}
+
+			if r.Status != swOK {
+				return nil, die("READ %#02x failed: %s (firmware too old?)", selector, swHex(r.Status))
+			}
+
+			return r.Data, nil
+		}
+
+		if err := a.firmwareVersion(o, 0, read, func(blob []byte) error {
+			return a.writePHY(ctx, c, blob)
+		}); err != nil || *o.firmware == "info" {
+			return err
+		}
+
+		return a.applyReboot(ctx, c, o.noReboot)
+	}
+
 	if r, err = rescueRead(ctx, c, 0x01, 0); err != nil {
 		return err
 	}
@@ -266,14 +306,24 @@ func (a *App) hw(ctx context.Context, o hwOptions, pinFlag string) error {
 		return err
 	}
 
-	blob := phy.bytes()
+	if err := a.writePHY(ctx, c, phy.bytes()); err != nil {
+		return err
+	}
+
+	a.println("phy LED config written ✓")
+	a.showPHY(phy)
+
+	return a.applyReboot(ctx, c, o.noReboot)
+}
+
+func (a *App) writePHY(ctx context.Context, c card, blob []byte) error {
 	if len(blob) > 255 {
 		return die("the phy record is too long (%d bytes)", len(blob))
 	}
 
 	a.notef("approve on the device (touch / on-screen Approve) to write the config…")
 
-	r, err = transmit(ctx, c, iso7816.Command{CLA: 0x80, INS: insRescueWrite, P1: 0x01, Data: blob, Le: leMax})
+	r, err := transmit(ctx, c, iso7816.Command{CLA: 0x80, INS: insRescueWrite, P1: 0x01, Data: blob, Le: leMax})
 	if err != nil {
 		return err
 	}
@@ -289,17 +339,18 @@ func (a *App) hw(ctx context.Context, o hwOptions, pinFlag string) error {
 		return quit("WRITE phy failed: %s", swHex(r.Status))
 	}
 
-	a.println("phy LED config written ✓")
-	a.showPHY(phy)
+	return nil
+}
 
-	if o.noReboot {
+func (a *App) applyReboot(ctx context.Context, c card, noReboot bool) error {
+	if noReboot {
 		a.println("not rebooting — the change applies on the next boot.")
 		return nil
 	}
 
 	a.println("rebooting to apply…")
 
-	_, _, err = rebootCard(ctx, c, false)
+	_, _, err := rebootCard(ctx, c, false)
 
 	return err
 }
@@ -340,6 +391,30 @@ func (a *App) hwFIDO(ctx context.Context, o hwOptions, pinFlag string) error {
 	}
 	defer s.Close()
 
+	if o.firmware != nil {
+		read := func(target int) ([]byte, error) {
+			status, m, err := s.readConfig(ctx, target)
+			if err != nil {
+				return nil, err
+			}
+
+			if status != stOK {
+				return nil, die("CONFIG_READ %#02x failed: %#x (firmware too old?)", target, status)
+			}
+
+			b, ok := m.bytes(1)
+			if !ok {
+				return nil, die("malformed CONFIG_READ response for target %#02x", target)
+			}
+
+			return b, nil
+		}
+
+		return a.firmwareVersion(o, s.release, read, func(blob []byte) error {
+			return s.writePHY(ctx, pinFlag, blob)
+		})
+	}
+
 	status, m, err := s.readConfig(ctx, configTargetPHY)
 	if err != nil {
 		return err
@@ -370,17 +445,26 @@ func (a *App) hwFIDO(ctx context.Context, o hwOptions, pinFlag string) error {
 		return err
 	}
 
-	if status, err = s.writeConfig(ctx, pinFlag, configTargetPHY, "phy", phy.bytes()); err != nil {
+	if err := s.writePHY(ctx, pinFlag, phy.bytes()); err != nil {
+		return err
+	}
+
+	a.println("phy config written over FIDO ✓")
+	a.showPHY(phy)
+	a.println("re-plug or reboot the device to apply (the FIDO path does not reboot).")
+
+	return nil
+}
+
+func (s *fidoSession) writePHY(ctx context.Context, pinFlag string, blob []byte) error {
+	status, err := s.writeConfig(ctx, pinFlag, configTargetPHY, "phy", blob)
+	if err != nil {
 		return err
 	}
 
 	if status != stOK {
 		return die("CONFIG_WRITE failed: %#x", status)
 	}
-
-	a.println("phy config written over FIDO ✓")
-	a.showPHY(phy)
-	a.println("re-plug or reboot the device to apply (the FIDO path does not reboot).")
 
 	return nil
 }

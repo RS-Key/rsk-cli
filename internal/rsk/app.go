@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.5.0"
+	version = "0.5.1"
 
 	clearConfigLock = "ykman config set-lock-code -l <code> --clear"
 )

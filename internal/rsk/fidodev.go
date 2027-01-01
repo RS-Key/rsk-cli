@@ -52,9 +52,10 @@ const (
 	vendorPQClear         = 0x13
 	vendorPQStatus        = 0x14
 
-	configTargetPHY   = 1
-	configTargetLED   = 2
-	configTargetTheme = 3
+	configTargetPHY     = 1
+	configTargetLED     = 2
+	configTargetTheme   = 3
+	configTargetVersion = 4
 
 	stOK               = byte(ctaptransport.CTAP2_OK)
 	stInvalidCommand   = byte(ctaptransport.CTAP1_ERR_INVALID_COMMAND)

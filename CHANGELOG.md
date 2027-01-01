@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+- Support `rsk hw --firmware-version info`, `X.Y.Z` and `default` over CCID
+  and FIDO on RS-Key 0.5.3. The CLI checks support before writing and reads
+  the setting back. Reboot for the reported version to take effect.
+
+### 0.5.0
+
 - Rewrite the CLI in Go for 0.5.0. It is one binary for Linux, macOS and Windows and
   needs no Python, C compiler or libusb. Commands and flags are unchanged.
   The spacing of the JSON output differs, so parse it instead of matching text.
